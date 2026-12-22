@@ -238,3 +238,31 @@ class TestSymlinkDeduplication:
         files = await collector.collect(tmp_path)
 
         assert len(files) == 1
+
+
+    async def test_external_symlink_and_directory_cycle_are_skipped(self, tmp_path: Path) -> None:
+        """Recursive scans must not follow symbolic links."""
+        root = tmp_path / "repo"
+        root.mkdir()
+        (root / "main.py").write_text("x = 1")
+        outside = tmp_path / "outside.py"
+        outside.write_text("outside_marker = True")
+        (root / "outside.py").symlink_to(outside)
+        (root / "cycle").symlink_to(root, target_is_directory=True)
+
+        collector = FileCollector(a_extensions=None, a_filter=PathFilter(frozenset()))
+        files = await collector.collect(root)
+
+        assert {f.path for f in files} == {"main.py"}
+        assert collector.stats.skipped_error == 2
+
+
+async def test_collection_does_not_read_entire_file(tmp_path: Path) -> None:
+    """Metadata collection reads the binary probe, rather than read_bytes."""
+    (tmp_path / "main.py").write_text("x = 1\n" * 5000)
+    collector = FileCollector(a_extensions=None)
+
+    with patch.object(Path, "read_bytes", side_effect=AssertionError("full file read")):
+        files = await collector.collect(tmp_path)
+
+    assert len(files) == 1
