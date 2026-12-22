@@ -135,7 +135,9 @@ class FileCollector(BaseRepositoryModule):
         files: list[RepositoryFile] = []
         emitted: set[Path] = set()
         self._stats = CollectionStats()
-        if a_path.is_file():
+        if a_path.is_symlink():
+            self._stats = self._bump(total_scanned=1, skipped_error=1)
+        elif a_path.is_file():
             repo_file: RepositoryFile | None = await self._collect_file(a_path, emitted, root)
             if repo_file is not None:
                 files.append(repo_file)
@@ -182,7 +184,14 @@ class FileCollector(BaseRepositoryModule):
             entries = []
 
         for entry in entries:
-            if entry.is_dir():
+            if entry.is_symlink():
+                # Do not follow links: they may escape the workspace or form cycles.
+                self._stats = self._bump(
+                    total_scanned=self._stats.total_scanned + 1,
+                    skipped_error=self._stats.skipped_error + 1,
+                )
+                logger.debug("Skipping symbolic link: %s", entry)
+            elif entry.is_dir():
                 if self._filter is None or self._filter.should_include(entry):
                     await self._collect_directory(entry, a_files, a_emitted, a_root)
             elif entry.is_file():
@@ -239,9 +248,7 @@ class FileCollector(BaseRepositoryModule):
         collected: bool = False
 
         try:
-            content_head: bytes = await asyncio.to_thread(
-                lambda: a_path.read_bytes()[:8192],
-            )
+            content_head: bytes = await asyncio.to_thread(self._read_header, a_path)
             if is_binary(content_head):
                 self._stats = self._bump(skipped_binary=self._stats.skipped_binary + 1)
             else:
@@ -285,3 +292,9 @@ class FileCollector(BaseRepositoryModule):
             result = None
 
         return result
+
+    @staticmethod
+    def _read_header(a_path: Path) -> bytes:
+        """Read only the binary-detection prefix, not the entire file."""
+        with a_path.open("rb") as stream:
+            return stream.read(8192)
