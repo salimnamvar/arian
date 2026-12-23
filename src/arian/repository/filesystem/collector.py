@@ -15,6 +15,7 @@ from arian.domain.shared.language import detect_language
 from arian.domain.shared.security import is_binary
 from arian.domain.shared.tokenizer import estimate_tokens_from_size
 from arian.infrastructure.config import LanguageConfig
+from arian.infrastructure.config import SecurityConfig
 from arian.repository.base import BaseRepositoryModule
 from arian.repository.filesystem.protocols import PathFilterProtocol
 from arian.util.base import ModuleMetadata
@@ -49,6 +50,7 @@ class FileCollector(BaseRepositoryModule):
         a_max_file_size: int = 10 * 1024 * 1024,
         a_filter: PathFilterProtocol | None = None,
         a_language_config: LanguageConfig = LanguageConfig(),
+        a_security: SecurityConfig | None = None,
     ) -> None:
         """Initialize collector.
 
@@ -59,6 +61,7 @@ class FileCollector(BaseRepositoryModule):
             a_filter: Path filter for gitignore and exclusion patterns.
                 If None, a default PathFilter is created by the bootstrap layer.
             a_language_config: Language detection lookup tables.
+            a_security: File exclusion policy. Uses the default policy when omitted.
         """
         super().__init__(
             a_metadata=ModuleMetadata(
@@ -70,6 +73,7 @@ class FileCollector(BaseRepositoryModule):
         self._extensions: frozenset[str] | None = a_extensions
         self._max_file_size: int = a_max_file_size
         self._language_config: LanguageConfig = a_language_config
+        self._security = a_security if a_security is not None else SecurityConfig()
         self._filter: PathFilterProtocol | None = a_filter
         self._classifier: FileClassifierProtocol | None = a_classifier
         self._stats: CollectionStats = CollectionStats()
@@ -182,6 +186,8 @@ class FileCollector(BaseRepositoryModule):
             entries = []
 
         for entry in entries:
+            if entry.is_symlink():
+                continue
             if entry.is_dir():
                 if self._filter is None or self._filter.should_include(entry):
                     await self._collect_directory(entry, a_files, a_emitted, a_root)
@@ -211,7 +217,17 @@ class FileCollector(BaseRepositoryModule):
         result: RepositoryFile | None = None
         self._stats = self._bump(total_scanned=self._stats.total_scanned + 1)
 
-        if a_path.resolve() in a_emitted:
+        name = a_path.name.lower()
+        denied = (
+            a_path.is_symlink()
+            or name in self._security.denied_names
+            or name.startswith(".env.")
+            or a_path.suffix.lower() in self._security.denied_suffixes
+            or not a_path.resolve().is_relative_to(a_root.resolve())
+        )
+        if denied:
+            logger.debug("Skipping restricted file")
+        elif a_path.resolve() in a_emitted:
             logger.debug("Skipping %s (duplicate)", a_path)
             self._stats = self._record_gitignore_skip()
         else:

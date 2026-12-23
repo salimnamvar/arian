@@ -405,6 +405,14 @@ class SecurityConfig(BaseModel):
         description="Ordered regex patterns whose matches are redacted.",
     )
     redacted: str = Field(default="****", description="Replacement used to mask secrets.")
+    denied_names: frozenset[str] = Field(
+        default=frozenset({".env", "credentials.json", "id_rsa", "id_ed25519"}),
+        description="File names excluded even for explicit paths.",
+    )
+    denied_suffixes: frozenset[str] = Field(
+        default=frozenset({".pem", ".key", ".p12", ".pfx", ".token", ".secret"}),
+        description="File suffixes excluded even for explicit paths.",
+    )
 
 
 # ---------------------------------------------------------------------------

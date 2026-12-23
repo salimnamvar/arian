@@ -56,6 +56,7 @@ def create_application(a_config: ArianConfig | None = None) -> Application:
         a_max_file_size=cfg.collector.max_file_size,
         a_filter=filter,
         a_language_config=cfg.language,
+        a_security=cfg.security,
     )
     index: MemoryRepositoryIndex = MemoryRepositoryIndex()
     analyzer: PythonAnalyzer = PythonAnalyzer(a_config=cfg.analyzer)
