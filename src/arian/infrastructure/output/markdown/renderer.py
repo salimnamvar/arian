@@ -228,6 +228,9 @@ class MarkdownRenderer(RendererProtocol, BaseInfrastructureModule):
             a_lines: Manifest lines to append to.
             a_meta: Metadata dict from ContextPlan.
         """
+        if "budget_omitted_files" in a_meta:
+            a_lines.append("budget_omitted_files: " + str(a_meta["budget_omitted_files"]))
+            a_lines.append("repository_tree: omitted for budget")
         if "collection" in a_meta:
             raw_collection = a_meta["collection"]
             if isinstance(raw_collection, dict):

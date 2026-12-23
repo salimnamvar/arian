@@ -30,6 +30,8 @@ from arian.domain.shared.result import Result
 from arian.domain.shared.security import redact_secrets
 from arian.domain.shared.security import sanitize_error_message
 from arian.infrastructure.config import SecurityConfig
+from arian.service.context.budget import BUDGET_EXCEEDED
+from arian.service.context.budget import reduce
 from arian.util.base import ModuleMetadata
 
 logger = logging.getLogger(__name__)
@@ -454,7 +456,7 @@ class Application(BaseApplicationModule):
                 result = Result.failure(prepared.message)
                 b_continue = False
             else:
-                rendered, rendered_tokens = prepared.success_value()
+                rendered, rendered_tokens, plan = prepared.success_value()
 
         if b_continue:
             write_result = self._output.save(str(a_output_path), rendered)
@@ -487,25 +489,34 @@ class Application(BaseApplicationModule):
 
     def _render_with_budget(
         self, a_materialized: tuple[MaterializedChunk, ...], a_plan: ContextPlan, a_budget: int | None
-    ) -> Result[tuple[str, int]]:
+    ) -> Result[tuple[str, int, ContextPlan]]:
         """Render, redact and validate the artifact before writing."""
         msg = "success"
-        output = ("", 0)
+        output = ("", 0, a_plan)
         b_continue = True
-        rendered = self._renderer.render(a_materialized, a_plan)
-        if not rendered.is_success or rendered.value is None:
-            msg = rendered.message
-            b_continue = False
-        content = ""
-        if b_continue:
-            content = redact_secrets(rendered.success_value(), self._security_config)
-            counted = self._check_rendered_budget(content, a_budget, a_plan.total_tokens)
-            if not counted.is_success or counted.value is None:
-                msg = counted.message
+        plan = a_plan
+        chunks = a_materialized
+        while b_continue:
+            rendered = self._renderer.render(chunks, plan)
+            if not rendered.is_success or rendered.value is None:
+                msg = rendered.message
                 b_continue = False
             else:
-                output = (content, counted.success_value())
-        return Result.success(output) if b_continue else Result.failure(msg)
+                content = redact_secrets(rendered.success_value(), self._security_config)
+                counted = self._check_rendered_budget(content, a_budget, plan.total_tokens)
+                if counted.is_success and counted.value is not None:
+                    output = (content, counted.success_value(), plan)
+                    b_continue = False
+                elif counted.message == BUDGET_EXCEEDED:
+                    msg, reduced = reduce(plan, chunks)
+                    if reduced is None:
+                        b_continue = False
+                    else:
+                        plan, chunks = reduced
+                else:
+                    msg = counted.message
+                    b_continue = False
+        return Result.success(output) if msg == "success" else Result.failure(msg)
 
     def _check_rendered_budget(self, a_rendered: str, a_budget: int | None, a_estimate: int) -> Result[int]:
         """Count the final redacted artifact before permitting a write."""
@@ -522,7 +533,7 @@ class Application(BaseApplicationModule):
                 msg = "Exact token counting failed"
                 b_continue = False
         if b_continue and a_budget is not None and count > a_budget:
-            msg = "Rendered context exceeds the requested token budget"
+            msg = BUDGET_EXCEEDED
             b_continue = False
         return Result.success(count) if b_continue else Result.failure(msg)
 

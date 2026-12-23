@@ -45,6 +45,20 @@ def test_budget_contracts_match_matrix():
     assert not budget_violations(SOURCE.read_text(), entries)
 
 
+def test_reduction_contract_matches_matrix():
+    matrix = yaml.safe_load(MATRIX.read_text())["module_functions"]
+    entry = next(item for item in matrix if item["new"] == "arian.service.context.budget.reduce")
+    source = (ROOT / "src/arian/service/context/budget.py").read_text()
+    tree = ast.parse(source)
+    operation = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "reduce")
+    signature = ast.parse(f"def operation{entry['signature']}: pass").body[0]
+    assert ast.dump(operation.args) == ast.dump(signature.args)
+    assert ast.unparse(operation.returns) == entry["result"]
+    assert sum(isinstance(node, ast.Return) for node in ast.walk(operation)) == 1
+    assert isinstance(operation.body[-1], ast.Return)
+    assert not any(isinstance(node, (ast.Raise, ast.Import, ast.ImportFrom)) for node in ast.walk(operation))
+
+
 @pytest.mark.parametrize(
     ("body", "entries", "error"),
     [

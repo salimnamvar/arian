@@ -43,3 +43,25 @@ async def test_counter_failure_does_not_write(tmp_path: Path, monkeypatch: pytes
     assert not result.is_success
     assert result.message == "Exact token counting failed"
     assert not destination.exists()
+
+
+async def test_budget_reduces_and_rerenders_deterministically(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for index in range(24):
+        (tmp_path / f"module_{index:02}.py").write_text("value = 'example'\n" * 12, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    app = create_application()
+    monkeypatch.setattr(app, "_count_tokens", len)
+    destination = tmp_path / "context.md"
+    request = ContextRequest(paths=(".",), output_path=str(destination), budget=2500)
+    first = await app.execute(request)
+    assert first.is_success
+    assert first.value is not None
+    artifact = destination.read_text(encoding="utf-8")
+    assert len(artifact) <= 2500
+    assert first.value.total_tokens == len(artifact)
+    assert "budget_omitted_files:" in artifact
+    assert "repository_tree: omitted for budget" in artifact
+    destination.unlink()
+    second = await app.execute(request)
+    assert second.is_success
+    assert destination.read_text(encoding="utf-8") == artifact

@@ -611,7 +611,7 @@ application:
         new: _render_with_budget
         kind: private
         async: false
-        result: "Result[tuple[str, int]]"
+        result: "Result[tuple[str, int, ContextPlan]]"
         signature: "(self, a_materialized: tuple[MaterializedChunk, ...], a_plan: ContextPlan, a_budget: int | None)"
         responsibility: Render and redact using the renderer, then validate the budget.
         dependencies: [RendererProtocol, SecurityConfig]
@@ -650,6 +650,16 @@ application:
 repository:
   implementations:
     FileCollector:
+      - old: __init__
+        new: __init__
+        kind: constructor
+        async: false
+        result: None
+        responsibility: Initialize collection with optional security policy.
+        dependencies: [LanguageConfig, SecurityConfig, PathFilterProtocol]
+        effects: none
+        failure: No external operations.
+        callers: [bootstrap/application.py]
       - old: collect
         new: collect
         kind: method
@@ -1016,6 +1026,17 @@ bootstrap:
 
 # ── Module-level functions ────────────────────────────────────────────
 module_functions:
+  - old: arian.service.context.budget.reduce
+    new: arian.service.context.budget.reduce
+    kind: function
+    async: false
+    result: "tuple[str, tuple[ContextPlan, tuple[MaterializedChunk, ...]] | None]"
+    signature: "(a_plan: ContextPlan, a_chunks: tuple[MaterializedChunk, ...])"
+    responsibility: Reduce selected files by importance and preserve materialized source entries.
+    dependencies: [ContextPlan, MaterializedChunk]
+    effects: none
+    failure: Return a message when no further reduction is possible.
+    callers: [application/orchestrator.py]
   - old: arian.infrastructure.retry.retry_with_backoff
     new: arian.infrastructure.retry.execute_with_retry
     kind: function
