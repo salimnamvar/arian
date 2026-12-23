@@ -40,4 +40,4 @@ def count_tokens(a_text: str, a_model: str = "gpt-4") -> int:
         int: Token count.
     """
     enc: tiktoken.Encoding = _get_encoding(a_model)
-    return len(enc.encode(a_text))
+    return len(enc.encode(a_text, disallowed_special=()))

@@ -63,6 +63,7 @@ class Application(BaseApplicationModule):
         a_security_config: SecurityConfig = SecurityConfig(),
         a_validator: ContextRequestValidator | None = None,
         a_root: Path | None = None,
+        a_count_tokens: Callable[[str], int] | None = None,
     ) -> None:
         """Initialize the application.
 
@@ -76,6 +77,7 @@ class Application(BaseApplicationModule):
             a_validator: Request validator. Created with a_root if None.
             a_root: Repository root. Defaults to current working directory
                 only when bootstrap does not inject one.
+            a_count_tokens: Exact rendered-text token counter, required for bounded output.
         """
         super().__init__(
             a_metadata=ModuleMetadata(
@@ -91,6 +93,7 @@ class Application(BaseApplicationModule):
         self._security_config: SecurityConfig = a_security_config
         self._root: Path = a_root if a_root is not None else Path.cwd()
         self._validator = a_validator or ContextRequestValidator(a_root=self._root)
+        self._count_tokens = a_count_tokens
 
     async def execute(self, a_request: ContextRequest) -> Result[ContextResult]:
         """Execute the full context generation pipeline.
@@ -444,16 +447,14 @@ class Application(BaseApplicationModule):
                 materialized = materialize_result.success_value()
 
         rendered: str = ""
+        rendered_tokens = plan.total_tokens
         if b_continue:
-            render_result = self._renderer.render(materialized, plan)
-            if not render_result.is_success or render_result.value is None:
-                result = Result.failure(render_result.message)
+            prepared = self._render_with_budget(materialized, plan, a_request.budget)
+            if not prepared.is_success or prepared.value is None:
+                result = Result.failure(prepared.message)
                 b_continue = False
             else:
-                rendered = redact_secrets(
-                    render_result.success_value(),
-                    self._security_config,
-                )
+                rendered, rendered_tokens = prepared.success_value()
 
         if b_continue:
             write_result = self._output.save(str(a_output_path), rendered)
@@ -465,7 +466,7 @@ class Application(BaseApplicationModule):
             logger.info(
                 "Context generated: %d files, %d tokens, %d chunks, %d skipped",
                 plan.total_files,
-                plan.total_tokens,
+                rendered_tokens,
                 len(plan.chunks),
                 len(skipped_files),
             )
@@ -475,7 +476,7 @@ class Application(BaseApplicationModule):
                     ContextResult(
                         output_path=a_output_path,
                         total_files=plan.total_files,
-                        total_tokens=plan.total_tokens,
+                        total_tokens=rendered_tokens,
                         elapsed_seconds=0,
                     ),
                     skipped_files,
@@ -483,6 +484,47 @@ class Application(BaseApplicationModule):
             )
 
         return result
+
+    def _render_with_budget(
+        self, a_materialized: tuple[MaterializedChunk, ...], a_plan: ContextPlan, a_budget: int | None
+    ) -> Result[tuple[str, int]]:
+        """Render, redact and validate the artifact before writing."""
+        msg = "success"
+        output = ("", 0)
+        b_continue = True
+        rendered = self._renderer.render(a_materialized, a_plan)
+        if not rendered.is_success or rendered.value is None:
+            msg = rendered.message
+            b_continue = False
+        content = ""
+        if b_continue:
+            content = redact_secrets(rendered.success_value(), self._security_config)
+            counted = self._check_rendered_budget(content, a_budget, a_plan.total_tokens)
+            if not counted.is_success or counted.value is None:
+                msg = counted.message
+                b_continue = False
+            else:
+                output = (content, counted.success_value())
+        return Result.success(output) if b_continue else Result.failure(msg)
+
+    def _check_rendered_budget(self, a_rendered: str, a_budget: int | None, a_estimate: int) -> Result[int]:
+        """Count the final redacted artifact before permitting a write."""
+        msg = "success"
+        count = a_estimate
+        b_continue = True
+        if a_budget is not None and self._count_tokens is None:
+            msg = "Exact token counter is unavailable"
+            b_continue = False
+        if b_continue and a_budget is not None and self._count_tokens is not None:
+            try:
+                count = self._count_tokens(a_rendered)
+            except (OSError, ValueError, RuntimeError):
+                msg = "Exact token counting failed"
+                b_continue = False
+        if b_continue and a_budget is not None and count > a_budget:
+            msg = "Rendered context exceeds the requested token budget"
+            b_continue = False
+        return Result.success(count) if b_continue else Result.failure(msg)
 
     @staticmethod
     def _map_to_plan_with_metadata(

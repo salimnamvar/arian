@@ -17,6 +17,7 @@ from arian.infrastructure.gitignore_filter import GitignoreOptions
 from arian.infrastructure.gitignore_filter import PathFilter
 from arian.infrastructure.output.markdown.renderer import MarkdownRenderer
 from arian.infrastructure.output_path_resolver import resolve_output_path
+from arian.infrastructure.tokenizer import count_tokens
 from arian.repository.filesystem.collector import FileCollector
 from arian.repository.index.memory_repository import MemoryRepositoryIndex
 from arian.service.analyzer.python_analyzer import PythonAnalyzer
@@ -94,4 +95,5 @@ def create_application(a_config: ArianConfig | None = None) -> Application:
         a_security_config=cfg.security,
         a_validator=validator,
         a_root=root,
+        a_count_tokens=count_tokens,
     )
