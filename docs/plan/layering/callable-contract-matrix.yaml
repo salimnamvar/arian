@@ -607,6 +607,30 @@ application:
         result: ContextPlan
         callers: [orchestrator.py]
 
+      - old: _render_with_budget
+        new: _render_with_budget
+        kind: private
+        async: false
+        result: "Result[tuple[str, int]]"
+        signature: "(self, a_materialized: tuple[MaterializedChunk, ...], a_plan: ContextPlan, a_budget: int | None)"
+        responsibility: Render and redact using the renderer, then validate the budget.
+        dependencies: [RendererProtocol, SecurityConfig]
+        effects: renderer invocation
+        failure: Preserve renderer or counting failure in the legacy Result adapter.
+        callers: [orchestrator.py]
+
+      - old: _check_rendered_budget
+        new: _check_rendered_budget
+        kind: private
+        async: false
+        result: "Result[int]"
+        signature: "(self, a_rendered: str, a_budget: int | None, a_estimate: int)"
+        responsibility: Validate the final artifact count for bounded requests.
+        dependencies: [injected token counter]
+        effects: tokenizer invocation
+        failure: Return a sanitized failure through the legacy Result adapter.
+        callers: [orchestrator.py]
+
     ContextRequestValidator:
       - old: validate
         new: validate

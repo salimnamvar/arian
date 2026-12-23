@@ -221,10 +221,10 @@ class DomainLimitsConfig(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    max_file_size_bytes: int = Field(default=10 * 1024 * 1024, description="Max file size in bytes.")
-    max_collected_files: int = Field(default=10_000, description="Max files to collect.")
-    max_token_budget: int = Field(default=1_000_000, description="Max token budget.")
-    default_max_concurrent_loads: int = Field(default=10, description="Bounded concurrency default.")
+    max_file_size_bytes: int = Field(default=10 * 1024 * 1024, gt=0, description="Max file size in bytes.")
+    max_collected_files: int = Field(default=10_000, gt=0, description="Max files to collect.")
+    max_token_budget: int = Field(default=1_000_000, gt=0, description="Max token budget.")
+    default_max_concurrent_loads: int = Field(default=10, gt=0, description="Bounded concurrency default.")
 
 
 # ---------------------------------------------------------------------------
