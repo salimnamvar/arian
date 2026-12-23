@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Pre-commit hook: run Arian's full lint suite on staged Python files.
+# Runs scripts/lint.sh (ruff, format, a-prefix, import, return, global,
+# google-style, pylint, pyright) — see scripts/lint/ for details.
+set -euo pipefail
+
+# Collect staged Python files
+STAGED_PY=$(git diff --cached --name-only --diff-filter=ACM | grep '\.py$' || true)
+
+if [ -z "$STAGED_PY" ]; then
+  exit 0
+fi
+
+# Run the full lint suite
+"$(git rev-parse --show-toplevel)/scripts/lint.sh"

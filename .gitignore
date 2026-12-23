@@ -1,183 +1,287 @@
-# =============================================================================
-# selma
-# =============================================================================
 
 # =============================================================================
-# AI ASSISTANT CONTEXT DIRECTORIES
+# Camera Calibration — Git Ignore
 # =============================================================================
-.nasim
-.agents
-.codex
-.copilot
-.githooks
-.claude
-.autohand
-# .github AI context files - only keep workflows for CI/CD
-!.github/workflows/
-!.github/workflows/*.yml
-.github/agent
-.github/log
-.github/node_modules
-.github/package.json
-.github/package-lock.json
-.github/rules
-.github/scripts
-.github/settings.local.yaml
-.github/shared
-.github/tasks
-.grok
-.kimi
-.mimo
-.opencode
-.vibe
-.codewhale
-.mimocode
+
+# 01. AI Assistants & Agents
+.nasim/
+.agents/
+.agent/
+/.AGNET
+/AGENT.md
+.codex/
+.copilot/
+.claude/
+.autohand/
+.grok/
+.kimi/
+.mimo/
+.opencode/
+.vibe/
+.codewhale/
+.mimocode/
+.poolside/
+.amir/
 .aider*
-.cursor
-.continue
-.cody
-.zed
-.windsurf
-.micode
-.poolside
+.kilo
 
-# =============================================================================
-# IDE ARTIFACTS
-# =============================================================================
-.vscode/
+# 02. IDEs & Editors
 .idea/
+.fleet/
+.history/
 *.iml
 *.ipr
 *.iws
 *.swp
 *.swo
+*.bak
+*.orig
+*~
 
-# =============================================================================
-# PYTHON
-# =============================================================================
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# 03. Python & Virtual Environments
 __pycache__/
 *.py[cod]
-*.pyo
-*.pyd
 *$py.class
-*.so
-*.so.*
-.mypy_cache/
-.dmypy.json
-dmypy.json
-
-# =============================================================================
-# BUILD & DISTRIBUTION
-# =============================================================================
-build/
-dist/
-out/
-# Generated CLI/tool output directories (not the package path under src/)
-/output/
-outputs/
-!src/arian/infrastructure/output/
-!src/arian/infrastructure/output/**
-# Re-ignore bytecode under the package path (un-ignore above is broad)
-src/arian/infrastructure/output/**/__pycache__/
-src/arian/infrastructure/output/**/*.py[cod]
-*.egg-info/
-.eggs/
-*.egg
-MANIFEST
-
-# =============================================================================
-# VIRTUAL ENVIRONMENTS
-# =============================================================================
 .venv/
 venv/
 env/
 ENV/
-.python-version
+virtualenv/
+__pypackages__/
+.direnv/
 
-# =============================================================================
-# TESTING & COVERAGE
-# =============================================================================
+# 04. Build & Distribution
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+wheels/
+MANIFEST
+.pdm-build/
+.maturin/
+
+# 05. Testing & Code Quality
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyright/
+.pytype/
+.pyre/
 .tox/
 .nox/
+.hypothesis/
+.dmypy.json
+dmypy.json
 .coverage
 .coverage.*
 coverage.xml
 htmlcov/
 *.cover
-.hypothesis/
+*.py,cover
+junit.xml
 nosetests.xml
 TEST*.xml
+/test-results/
+.ipynb_checkpoints/
 
-# =============================================================================
-# LINTERS & CACHES
-# =============================================================================
-.ruff_cache/
-.cache/
-.eslintcache
+# 06. Images & Graphics
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.bmp
+*.tif
+*.tiff
+*.webp
+*.svg
+*.ico
+*.icns
+*.heic
+*.heif
+*.raw
+*.dng
+*.exr
+*.hdr
 
-# =============================================================================
-# SECRETS & CREDENTIALS
-# =============================================================================
-.env
-.env.*
-*.env
-!.env.example
-secrets/
-secrets*
-!src/arian/domain/shared/secrets.py
-*.jwt
-*.pem
-*.key
-auth.json*
-.credentials.json
-credentials.json
+# 07. Videos & Audio
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.webm
+*.mpeg
+*.mpg
+*.m4v
+*.wmv
+*.wav
+*.mp3
+*.flac
+*.aac
+*.ogg
 
-# =============================================================================
-# OS / EDITOR TEMP
-# =============================================================================
-.DS_Store
-.AppleDouble
-Thumbs.db
-Desktop.ini
-*~
-.nfs*
+# 08. Documents, Archives & Fonts
+*.pdf
+*.doc
+*.docx
+*.ppt
+*.pptx
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+*.gz
+*.woff
+*.woff2
+*.ttf
+*.otf
 
-# =============================================================================
-# LOGS & TEMP FILES
-# =============================================================================
-*.log
-*.tmp
-.tmp[0-9]*/
-*.temp
-nohup.out
+# 09. Datasets & Binary Data
+*.npy
+*.npz
+*.csv
+*.tsv
+*.parquet
+*.arrow
+*.feather
+*.h5
+*.hdf5
+*.jsonl
+*.tfrecord
+*.tfrecords
 
-# =============================================================================
-# ML / MODEL ARTIFACTS
-# =============================================================================
+# 10. ML Models & Checkpoints
 *.onnx
 *.pt
 *.pth
+*.ckpt
+*.safetensors
+*.tflite
+*.pb
+*.engine
+*.trt
 *.pkl
 *.pickle
+*.joblib
 *.bin
+*.weights
+
+# 11. Compiled Artifacts & Libraries
+*.so
+*.dll
+*.dylib
+*.a
+*.o
+*.obj
+*.class
+*.exe
+*.pyc
+*.pyd
+
+# 12. Static Assets & Generated Data
+assets/
+static/
+media/
+uploads/
+downloads/
 data/
-models/
+datasets/
+captures/
+recordings/
+frames/
+snapshots/
+samples/
+artifacts/
+outputs/
+results/
 checkpoints/
+model_artifacts/
+model_weights/
+runs/
+.cache/
 
-# =============================================================================
-# DATA FILES
-# =============================================================================
-*.csv
+# 13. Runtime, Logs & Temporary Files
+logs/
+tmp/
+temp/
+cache/
+runtime/
+.state/
+.tmp/
+.prj/
+*.log
+*.log.*
+*.tmp
+*.temp
+*.pid
+*.pid.lock
+*.prof
+*.pstats
+nohup.out
 
-# =============================================================================
-# MISC
-# =============================================================================
-.history/
-*.lock
-IMPLEMENTATION_STATUS.md
+# 14. Local Databases & Storage
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
 
-# =============================================================================
-# GIT WORKTREES
-# =============================================================================
-.worktrees/
+# 15. Secrets & Credentials
+.env
+.env.*
+*.env
+*.env.*
+!.env.example
+!*.env.example
+!.env.template
+!*.env.template
+.envrc
+.secrets/
+secrets/
+credentials/
+.credentials/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.jwt
+*.token
+*.secret
+credentials.json
+
+# 16. Documentation & Generated Reports
+/site/
+/docs/_build/
+/docs/.cache/
+/reports/coverage/
+
+# 17. Infrastructure & Deployment
+.ansible/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+
+# 18. Operating Systems
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.nfs*
+.directory
+
+# 19. Version-Controlled Configuration
+!.github/
+!.github/**
+AGENTS.md
