@@ -11,8 +11,8 @@ from typing import Protocol
 from typing import TypeVar
 from typing import runtime_checkable
 
-_InputT = TypeVar("_InputT")
-_OutputT = TypeVar("_OutputT")
+_InputT_contra = TypeVar("_InputT_contra", contravariant=True)
+_OutputT_co = TypeVar("_OutputT_co", covariant=True)
 
 
 class ExecutionMode(enum.Enum):
@@ -42,7 +42,7 @@ class ConcurrencyMode(enum.Enum):
 
 
 @runtime_checkable
-class SyncFunctionProtocol(Protocol[_InputT, _OutputT]):
+class SyncFunctionProtocol(Protocol[_InputT_contra, _OutputT_co]):
     """Typed structural contract for a synchronous callable operation.
 
     Captures the real callable shape with typed input and output.
@@ -64,13 +64,13 @@ class SyncFunctionProtocol(Protocol[_InputT, _OutputT]):
         """Whether repeated calls with the same input produce the same result."""
         ...
 
-    def __call__(self, a_input: _InputT) -> _OutputT:
+    def __call__(self, a_input: _InputT_contra) -> _OutputT_co:
         """Execute the function with a typed input and return a typed output."""
         ...
 
 
 @runtime_checkable
-class AsyncFunctionProtocol(Protocol[_InputT, _OutputT]):
+class AsyncFunctionProtocol(Protocol[_InputT_contra, _OutputT_co]):
     """Typed structural contract for an asynchronous callable operation.
 
     Captures the real callable shape with typed input and output.
@@ -92,6 +92,6 @@ class AsyncFunctionProtocol(Protocol[_InputT, _OutputT]):
         """Whether repeated calls with the same input produce the same result."""
         ...
 
-    async def __call__(self, a_input: _InputT) -> _OutputT:
+    async def __call__(self, a_input: _InputT_contra) -> _OutputT_co:
         """Execute the function with a typed input and return a typed output."""
         ...
